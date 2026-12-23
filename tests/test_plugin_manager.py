@@ -79,3 +79,20 @@ def test_guard_disables_plugin_after_runtime_failure():
     protected()
     assert manager.records["good"].status is PluginStatus.FAILED
     assert len(removed) == 1
+
+
+def test_unload_all_releases_every_loaded_plugin():
+    removed = []
+    context = PluginContext(None, lambda *_: object(), removed.append, lambda cb, *_: cb, getLogger())
+    manager = PluginManager(context)
+    manager.records = {
+        "good": PluginRecord(
+            EntryPoint("good", "test_plugin_manager:GoodPlugin", "sindre_gui.plugins")
+        )
+    }
+
+    manager.load("good")
+    manager.unload_all()
+
+    assert manager.records["good"].status is PluginStatus.UNLOADED
+    assert len(removed) == 1

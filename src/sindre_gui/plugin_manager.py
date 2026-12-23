@@ -161,6 +161,12 @@ class PluginManager:
         """Return active plugin instances."""
         return [record.plugin for record in self.records.values() if record.loaded and record.plugin]
 
+    def unload_all(self) -> None:
+        """Unload every active plugin before the host window is destroyed."""
+        for name in list(self.records):
+            if self.records[name].loaded:
+                self.unload(name)
+
     def guard(self, name: str, callback, operation: str = "callback"):
         """Wrap a plugin callback so runtime errors disable only that plugin."""
 
@@ -177,7 +183,8 @@ class PluginManager:
     def handle_uncaught_exception(self, exc_type, exc_value, exc_traceback) -> None:
         """Report an uncaught application exception without hiding it in logs."""
         error = exc_value if isinstance(exc_value, BaseException) else RuntimeError(str(exc_value))
-        self._report("application", "uncaught exception", error)
+        traceback_text = "".join(traceback.format_exception(exc_type, exc_value, exc_traceback))
+        self._report("application", "uncaught exception", error, traceback_text)
         LOGGER.error("Uncaught exception", exc_info=(exc_type, exc_value, exc_traceback))
 
     def _get_record(self, name: str) -> PluginRecord:
@@ -217,6 +224,12 @@ class PluginManager:
             record.traceback_text = traceback_text
         self._report(name, phase, error)
 
-    def _report(self, plugin: str, phase: str, error: BaseException) -> None:
+    def _report(
+        self,
+        plugin: str,
+        phase: str,
+        error: BaseException,
+        traceback_text: str | None = None,
+    ) -> None:
         if self.reporter is not None:
-            self.reporter.report(plugin, phase, error)
+            self.reporter.report(plugin, phase, error, traceback_text)

@@ -101,6 +101,7 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event) -> None:
         """Release dock resources before closing the window."""
+        self.plugin_manager.unload_all()
         self.docks.close()
         sys.excepthook = self._previous_excepthook
         super().closeEvent(event)
